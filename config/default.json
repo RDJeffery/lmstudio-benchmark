@@ -1,6 +1,6 @@
 {
   "api": {
-    "baseUrl": "http://10.6.28.114:1234/v1",
+    "baseUrl": "http://localhost:1234/v1",
     "timeout": 120000
   },
   "model": {
