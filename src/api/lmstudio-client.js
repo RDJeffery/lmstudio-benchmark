@@ -73,4 +73,82 @@ export class LMStudioClient {
       return [];
     }
   }
+
+  async loadModel(modelName) {
+    try {
+      const r = await fetch(this.baseUrl.replace('/v1', '/api/v1') + '/models/load', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ model: modelName })
+      });
+
+      if (!r.ok) {
+        const error = await r.text();
+        throw new Error(`Failed to load model: ${error}`);
+      }
+
+      const data = await r.json();
+      return data;
+    } catch (error) {
+      throw new Error(`Model loading failed: ${error.message}`);
+    }
+  }
+
+  async unloadModel(modelName) {
+    try {
+      const r = await fetch(this.baseUrl.replace('/v1', '/api/v1') + '/models/unload', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ instance_id: modelName })
+      });
+
+      if (!r.ok) {
+        const error = await r.text();
+        throw new Error(`Failed to unload model: ${error}`);
+      }
+
+      const data = await r.json();
+      return data;
+    } catch (error) {
+      throw new Error(`Model unloading failed: ${error.message}`);
+    }
+  }
+
+  async isModelLoaded(modelName) {
+    try {
+      // Use the v1 API to check loaded instances
+      const r = await fetch(this.baseUrl.replace('/v1', '/api/v1') + '/models');
+      if (!r.ok) return false;
+      
+      const data = await r.json();
+      const model = data.models?.find(m => m.key === modelName);
+      return model?.loaded_instances?.length > 0 || false;
+    } catch {
+      return false;
+    }
+  }
+
+  async getLoadedModels() {
+    try {
+      const r = await fetch(this.baseUrl.replace('/v1', '/api/v1') + '/models');
+      if (!r.ok) return [];
+      
+      const data = await r.json();
+      const loadedModels = [];
+      
+      for (const model of data.models || []) {
+        if (model.loaded_instances?.length > 0) {
+          loadedModels.push({
+            name: model.key,
+            type: model.type,
+            instances: model.loaded_instances
+          });
+        }
+      }
+      
+      return loadedModels;
+    } catch {
+      return [];
+    }
+  }
 }

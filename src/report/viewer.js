@@ -551,13 +551,40 @@ export class ReportViewer {
 
   async getAvailableModels() {
     try {
-      const entries = await readdir(this.resultsDir, { withFileTypes: true });
-      return entries
-        .filter(entry => entry.isDirectory())
-        .map(entry => entry.name);
+      const models = [];
+      await this.findModelDirectories(this.resultsDir, '', models);
+      return models;
     } catch (error) {
       console.error('Error reading results directory:', error);
       return [];
+    }
+  }
+
+  async findModelDirectories(dir, currentPath, models) {
+    try {
+      const entries = await readdir(dir, { withFileTypes: true });
+      
+      for (const entry of entries) {
+        const fullPath = path.join(dir, entry.name);
+        const relativePath = currentPath ? path.join(currentPath, entry.name) : entry.name;
+        
+        if (entry.isDirectory()) {
+          // Check if this directory contains JSON files (indicating it's a model directory)
+          const subEntries = await readdir(fullPath, { withFileTypes: true });
+          const hasJsonFiles = subEntries.some(subEntry => 
+            subEntry.isFile() && subEntry.name.endsWith('.json')
+          );
+          
+          if (hasJsonFiles) {
+            models.push(relativePath);
+          } else {
+            // Recursively search deeper
+            await this.findModelDirectories(fullPath, relativePath, models);
+          }
+        }
+      }
+    } catch (error) {
+      console.error(`Error reading directory ${dir}:`, error);
     }
   }
 
@@ -566,6 +593,17 @@ export class ReportViewer {
     const tests = [];
 
     try {
+      // Read score data from summary.json
+      const summaryPath = path.join(this.resultsDir, 'summary.json');
+      let summaryData = null;
+      
+      try {
+        summaryData = JSON.parse(await readFile(summaryPath, 'utf-8'));
+      } catch (error) {
+        console.error(`Error reading summary.json:`, error);
+      }
+
+      // Get test files to determine which tests exist
       const entries = await readdir(modelPath);
       
       for (const entry of entries) {
@@ -577,10 +615,16 @@ export class ReportViewer {
             const data = JSON.parse(await readFile(jsonPath, 'utf-8'));
             const promptData = await this.getPromptData(testId);
             
+            // Get score from summary data if available, otherwise undefined
+            let scoreData = null;
+            if (summaryData && summaryData.tests && summaryData.tests[testId]) {
+              scoreData = summaryData.tests[testId].score;
+            }
+            
             tests.push({
               id: testId,
               name: promptData?.name || testId,
-              score: data.score,
+              score: scoreData,
               duration: data.duration,
               error: data.error
             });

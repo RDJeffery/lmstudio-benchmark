@@ -16,9 +16,11 @@ program.name('lm-benchmark').description('Local LLM benchmarking against LM Stud
 program
   .command('models')
   .description('List available models from LM Studio')
-  .option('-u, --url <url>', 'LM Studio API URL', 'http://localhost:1234/v1')
+  .option('-u, --url <url>', 'LM Studio API URL (overrides config)')
   .action(async (opts) => {
-    const client = new LMStudioClient({ baseUrl: opts.url });
+    const cfg = await loadConfig();
+    const baseUrl = opts.url || cfg.api.baseUrl;
+    const client = new LMStudioClient({ baseUrl });
     console.log('Fetching models from LM Studio...\n');
     try {
       const models = await client.getModels();
@@ -44,6 +46,11 @@ program
   .option('--timeout <ms>', 'Timeout per test (ms)', parseInt, 300000)
   .option('--retries <n>', 'Retries for failed tests', parseInt, 2)
   .option('--list-models', 'List available models before running', false)
+  .option('--auto-load', 'Automatically load model if not loaded (default: true)')
+  .option('--no-auto-load', 'Disable automatic model loading')
+  .option('--keep-loaded', 'Keep model loaded after benchmark completes')
+  .option('--unload-after', 'Unload model after benchmark completes (default: true)')
+  .option('--no-unload-after', 'Keep model loaded after benchmark completes')
   .action(async (opts) => {
     const cfg = await loadConfig();
     
@@ -54,6 +61,11 @@ program
     cfg.model.temperature = opts.temperature ?? cfg.model.temperature;
     cfg.benchmark.outputDir = opts.output || cfg.benchmark.outputDir;
     cfg.api.timeout = opts.timeout || cfg.api.timeout;
+    
+    // Handle model management options
+    cfg.benchmark.autoLoadModels = opts.autoLoad !== false;
+    cfg.benchmark.unloadAfterBenchmark = opts.unloadAfter !== false;
+    cfg.benchmark.keepModelsLoaded = opts.keepLoaded || false;
 
     const client = new LMStudioClient({
       baseUrl: cfg.api.baseUrl,
@@ -178,6 +190,93 @@ program
       
     } catch (e) {
       console.error('Error comparing models:', e.message);
+    }
+  });
+
+// Model management commands
+program
+  .command('load <model>')
+  .description('Load a model into memory')
+  .action(async (modelName) => {
+    try {
+      const cfg = await loadConfig();
+      const client = new LMStudioClient({
+        baseUrl: cfg.api.baseUrl,
+        timeout: cfg.api.timeout
+      });
+
+      console.log(`Loading model: ${modelName}`);
+      const result = await client.loadModel(modelName);
+      console.log(`Model loaded successfully (${result.load_time_seconds}s)`);
+    } catch (e) {
+      console.error('Error loading model:', e.message);
+    }
+  });
+
+program
+  .command('unload <model>')
+  .description('Unload a model from memory')
+  .action(async (modelName) => {
+    try {
+      const cfg = await loadConfig();
+      const client = new LMStudioClient({
+        baseUrl: cfg.api.baseUrl,
+        timeout: cfg.api.timeout
+      });
+
+      console.log(`Unloading model: ${modelName}`);
+      await client.unloadModel(modelName);
+      console.log('Model unloaded successfully');
+    } catch (e) {
+      console.error('Error unloading model:', e.message);
+    }
+  });
+
+program
+  .command('loaded')
+  .description('List currently loaded models')
+  .action(async () => {
+    try {
+      const cfg = await loadConfig();
+      const client = new LMStudioClient({
+        baseUrl: cfg.api.baseUrl,
+        timeout: cfg.api.timeout
+      });
+
+      const loadedModels = await client.getLoadedModels();
+      
+      if (loadedModels.length === 0) {
+        console.log('No models are currently loaded.');
+        return;
+      }
+
+      console.log('Currently loaded models:');
+      loadedModels.forEach(model => {
+        console.log(`- ${model.name} (${model.type})`);
+        if (model.instances.length > 1) {
+          console.log(`  Instances: ${model.instances.length}`);
+        }
+      });
+    } catch (e) {
+      console.error('Error checking loaded models:', e.message);
+    }
+  });
+
+program
+  .command('status <model>')
+  .description('Check if a model is loaded')
+  .action(async (modelName) => {
+    try {
+      const cfg = await loadConfig();
+      const client = new LMStudioClient({
+        baseUrl: cfg.api.baseUrl,
+        timeout: cfg.api.timeout
+      });
+
+      const isLoaded = await client.isModelLoaded(modelName);
+      console.log(`${modelName}: ${isLoaded ? 'LOADED' : 'NOT LOADED'}`);
+    } catch (e) {
+      console.error('Error checking model status:', e.message);
     }
   });
 

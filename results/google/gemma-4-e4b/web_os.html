@@ -1,0 +1,409 @@
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>OS Desktop Simulation</title>
+    <style>
+        /* ========================= */
+        /* GLOBAL STYLES & RESET     */
+        /* ========================= */
+
+        body {
+            margin: 0;
+            padding: 0;
+            height: 100vh;
+            width: 100vw;
+            overflow: hidden;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
+            background-image: url('data:image/svg+xml;charset=utf8,<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%"><rect width="100%" height="100%" fill="#3a5b7c"/><circle cx="300" cy="200" r="80" fill="rgba(255, 255, 255, 0.1)"/> <rect x="100" y="400" width="200" height="50" fill="rgba(255, 255, 255, 0.1)"/> <text x="50%" y="calc(100% - 50px)" text-anchor="middle" fill="#ffffff" font-size="30">Desktop OS Simulation</text></svg>');
+            background-size: cover;
+            color: #333;
+        }
+
+        /* ========================= */
+        /* TASKBAR STYLES            */
+        /* ========================= */
+
+        #taskbar {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 40px;
+            background-color: rgba(25, 25, 25, 0.9); /* Dark semi-transparent */
+            display: flex;
+            align-items: center;
+            padding: 0 10px;
+            box-shadow: 0 -3px 10px rgba(0, 0, 0, 0.2);
+            z-index: 9000; /* High Z-index */
+        }
+
+        #start-button {
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(to bottom, #1e63ff, #0f3aee);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            font-weight: bold;
+            color: white;
+            transition: background 0.2s ease;
+        }
+
+        #start-button:hover {
+            background: #0a43e6;
+        }
+
+        #taskbar-separator {
+            width: 1px;
+            height: 30px;
+            background-color: rgba(255, 255, 255, 0.1);
+            margin: 0 10px;
+        }
+
+        #clock {
+            margin-left: auto; /* Pushes clock to the right */
+            padding: 0 15px;
+            font-size: 14px;
+            color: #ddd;
+            user-select: none;
+        }
+
+        /* Start Menu Styles */
+        #start-menu {
+            position: absolute;
+            bottom: 40px; /* Starts right above the taskbar */
+            left: 0;
+            width: 300px;
+            height: 350px;
+            background-color: rgba(25, 25, 25, 0.95);
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.5);
+            display: none; /* Hidden by default */
+            flex-direction: column;
+            z-index: 9100;
+            border-top: 1px solid #3a3a3a;
+        }
+
+        #start-menu h2 {
+            padding: 15px 20px;
+            margin: 0;
+            background-color: #1e63ff;
+            color: white;
+            font-size: 18px;
+            border-bottom: 1px solid #2a7cd4;
+        }
+
+        #app-list {
+            padding: 10px 20px;
+            overflow-y: auto;
+            flex-grow: 1;
+        }
+
+        .start-menu-item {
+            padding: 10px 15px;
+            cursor: pointer;
+            transition: background-color 0.1s;
+        }
+
+        .start-menu-item:hover {
+            background-color: #3a5b7c;
+        }
+
+
+        /* ========================= */
+        /* WINDOW STYLES (CONTAINER)  */
+        /* ========================= */
+
+        .window {
+            position: absolute;
+            min-width: 200px;
+            min-height: 150px;
+            background-color: #f0f0f0;
+            border: 1px solid #ccc;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+            z-index: 1; /* Base Z-index */
+            display: flex;
+            flex-direction: column;
+            resize: none; /* Disable native resize */
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .window.active {
+            box-shadow: 0 15px 30px rgba(0, 0, 0, 0.4);
+            z-index: 900; /* Higher Z-index when active */
+        }
+
+        /* Window Title Bar */
+        .window-titlebar {
+            height: 30px;
+            background-color: #e0e0e0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 5px;
+            cursor: grab; /* Indicates dragability */
+            user-select: none;
+        }
+
+        .window-title {
+            font-weight: 600;
+            color: #333;
+            overflow: hidden;
+            white-space: nowrap;
+            text-overflow: ellipsis;
+        }
+
+        /* Window Controls */
+        .window-controls button {
+            background: none;
+            border: none;
+            width: 40px;
+            height: 100%;
+            cursor: pointer;
+            font-size: 16px;
+            transition: background-color 0.2s, opacity 0.2s;
+        }
+
+        #btn-minimize { background-color: #ccc; }
+        #btn-maximize { background-color: #ccc; }
+        #btn-close { background-color: #ff5f57; color: white; }
+
+        .window-controls button:hover {
+            opacity: 0.8;
+        }
+
+        /* Window Content Area */
+        .window-content {
+            flex-grow: 1;
+            padding: 10px;
+            overflow: auto;
+            background-color: white;
+            border-top: 1px solid #ccc;
+            resize: none; /* Prevent content area resizing */
+        }
+
+        /* ========================= */
+        /* SPECIFIC APP STYLING    */
+        /* ========================= */
+
+        /* Notepad */
+        #notepad-content {
+            width: 95%;
+            height: 100%;
+            border: none;
+            resize: none; /* Use content area for text input */
+            font-family: monospace;
+            padding: 5px;
+            box-sizing: border-box;
+        }
+
+        /* Calculator */
+        #calculator {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 1px;
+            padding: 5px;
+        }
+
+        .calc-button {
+            background-color: #eee;
+            border: none;
+            padding: 15px;
+            font-size: 20px;
+            cursor: pointer;
+            flex-grow: 1;
+            transition: background-color 0.1s;
+        }
+
+        .calc-button:hover {
+             background-color: #ddd;
+        }
+
+        .operator, .clear {
+            background-color: #ff9800;
+            color: white;
+        }
+        .equals {
+             background-color: #4CAF50;
+             color: white;
+        }
+
+
+        /* Browser Simulation */
+        #browser-content {
+            height: 100%;
+            width: 100%;
+            padding: 0;
+            border: none;
+            background-color: #fff;
+        }
+
+        #browser-toolbar {
+            display: flex;
+            align-items: center;
+            padding: 8px;
+            background-color: #e9e9e9;
+            border-bottom: 1px solid #ccc;
+        }
+
+        #url-input {
+            flex-grow: 1;
+            padding: 5px;
+            margin-right: 10px;
+            border: 1px solid #aaa;
+            border-radius: 3px;
+        }
+
+
+    </style>
+</head>
+
+<body>
+
+    <!-- ========================= -->
+    <!-- DESKTOP ICONS             -->
+    <!-- ========================= -->
+    <div style="position: absolute; top: 10px; left: 20px; display: flex; gap: 15px;">
+        <div class="icon" onclick="launchApp('notepad')">📄 Notepad</div>
+        <div class="icon" onclick="launchApp('calculator')">🧮 Calculator</div>
+        <div class="icon" onclick="launchApp('browser')">🌐 Browser</div>
+    </div>
+
+
+    <!-- ========================= -->
+    <!-- TASKBAR & START MENU     -->
+    <!-- ========================= -->
+    <div id="taskbar">
+        <button id="start-button" onclick="toggleStartMenu()">&#9733;</button>
+
+        <div id="taskbar-separator"></div>
+
+        <div id="clock">12:00 PM</div>
+    </div>
+
+    <!-- Start Menu Overlay -->
+    <div id="start-menu">
+        <h2>Windows OS</h2>
+        <div id="app-list">
+            <div class="start-menu-item" onclick="launchApp('notepad')">📝 Notepad (Text Editor)</div>
+            <div class="start-menu-item" onclick="launchApp('calculator')">🧮 Calculator</div>
+            <div class="start-menu-item" onclick="launchApp('browser')">🌐 Web Browser</div>
+        </div>
+    </div>
+
+
+    <!-- ========================= -->
+    <!-- WINDOWS CONTAINER       -->
+    <!-- Windows will be appended here by JS -->
+    <!-- Example initial window structure (Hidden/Placeholder) -->
+
+    <script>
+        // Global State Management
+        let activeWindowId = null;
+        let zIndexCounter = 100; // Start high for new windows
+        const taskbar = document.getElementById('taskbar');
+        const startMenu = document.getElementById('start-menu');
+
+        /** UTILITY FUNCTIONS **/
+
+        function focusWindow(windowElement) {
+            if (activeWindowId === windowElement.id) return; // Already focused
+            
+            // 1. Update Z-index and class for active state
+            document.querySelectorAll('.window').forEach(win => {
+                win.classList.remove('active');
+                win.style.zIndex = win.dataset.zIndex || 'auto'; // Reset z-index
+            });
+
+            const newZIndex = ++zIndexCounter;
+            windowElement.style.zIndex = newZIndex;
+            windowElement.classList.add('active');
+            activeWindowId = windowElement.id;
+        }
+
+
+        /** TASKBAR & START MENU LOGIC **/
+
+        function toggleStartMenu() {
+            const isVisible = startMenu.style.display !== 'none';
+            if (isVisible) {
+                startMenu.style.display = 'none';
+            } else {
+                startMenu.style.display = 'flex';
+            }
+        }
+
+        // Close Start Menu if clicking outside
+        document.addEventListener('click', (e) => {
+            if (!e.target.closest('#start-button') && !e.target.closest('#start-menu')) {
+                startMenu.style.display = 'none';
+            }
+        });
+
+
+        /** WINDOW MANAGEMENT LOGIC **/
+
+        function createWindow(id, title, contentHTML) {
+            // 1. Create the main window container
+            const windowEl = document.createElement('div');
+            windowEl.className = 'window';
+            windowEl.id = id;
+            windowEl.dataset.zIndex = zIndexCounter; // Store initial Z-index
+
+            // Set default position (e.g., centered)
+            windowEl.style.top = `${50 + Math.random() * 15}%`;
+            windowEl.style.left = `${20 + Math.random() * 30}%`;
+            windowEl.dataset.zIndex = zIndexCounter;
+
+            // Set the next Z-index for this window
+            zIndexCounter++;
+
+
+            // 2. Build the Title Bar (Draggable/Controls)
+            const titleBar = document.createElement('div');
+            titleBar.className = 'window-titlebar';
+            titleBar.innerHTML = `
+                <span class="window-title">${title}</span>
+                <div class="window-controls">
+                    <button id="${id}-min" onclick="minimizeWindow('${id}')">&#8212;</button>
+                    <button id="${id}-max" onclick="maximizeWindow('${id}')">&#9744;</button>
+                    <button id="${id}-close" onclick="closeWindow('${id}')">&times;</button>
+                </div>
+            `;
+
+            // 3. Build the Content Area
+            const contentArea = document.createElement('div');
+            contentArea.className = 'window-content';
+            contentArea.innerHTML = contentHTML;
+
+            // 4. Assemble the window
+            windowEl.appendChild(titleBar);
+            windowEl.appendChild(contentArea);
+
+            document.body.appendChild(windowEl);
+
+            // 5. Add Event Listeners
+            makeDraggable(windowEl, titleBar);
+            
+            // Focus and activate the new window
+            focusWindow(windowEl);
+        }
+
+
+        function launchApp(appId) {
+            let title = '';
+            let contentHtml = '';
+
+            switch (appId) {
+                case 'notepad':
+                    title = 'Untitled - Notepad';
+                    contentHtml = `<textarea id="notepad-content" placeholder="Start typing here..." spellcheck="false"></textarea>`;
+                    break;
+                case 'calculator':
+                    title = 'Calculator';
+                    contentHtml = `
+                        <div id="calculator">
+                            <button class="calc-button clear" data-action="clear">C</button>
+                            <button class="calc-button operator" data-action="/">/</button>

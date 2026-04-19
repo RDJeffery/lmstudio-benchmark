@@ -1,0 +1,410 @@
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Art of Digital Minimalism | Thoughtful Reading</title>
+    <!-- All CSS is contained within this style block -->
+    <style>
+        /* ------------------- GENERAL STYLES & VARIABLES ------------------- */
+        :root {
+            /* Light Mode Defaults */
+            --color-primary: #007bff;
+            --color-text: #333333;
+            --color-background: #ffffff;
+            --color-surface: #f9f9f9;
+            --color-border: #eeeeee;
+            --font-family-serif: 'Georgia', serif;
+            --font-family-sans: 'Arial', sans-serif;
+        }
+
+        /* Dark Mode Overrides */
+        body.dark-mode {
+            --color-primary: #8ab4f8; /* Softer blue for dark mode accents */
+            --color-text: #e0e0e0;
+            --color-background: #121212;
+            --color-surface: #1e1e1e;
+            --color-border: #333333;
+        }
+
+        /* Base Reset and Typography */
+        body {
+            font-family: var(--font-family-serif); /* Using serif for the main reading experience */
+            line-height: 1.65;
+            margin: 0;
+            padding: 0;
+            background-color: var(--color-background);
+            color: var(--color-text);
+            transition: background-color 0.3s, color 0.3s;
+        }
+
+        /* Global container for max width readability */
+        .container {
+            max-width: 900px; /* Optimal reading width */
+            margin: 0 auto;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 30px;
+        }
+
+        /* Headings and Typography Enhancements */
+        h1, h2, h3 {
+            font-family: 'Helvetica Neue', Arial, sans-serif; /* Sans-serif for structure/headings */
+            color: var(--color-text);
+            margin-top: 0.8em;
+            line-height: 1.25;
+        }
+
+        h1 {
+            font-size: 2.6em;
+            border-bottom: 3px solid var(--color-primary);
+            padding-bottom: 10px;
+            margin-bottom: 20px;
+        }
+
+        h2 {
+            font-size: 2em;
+            color: var(--color-primary);
+            padding-top: 5px;
+            border-left: 4px solid var(--color-primary);
+            padding-left: 15px;
+            margin-top: 40px;
+        }
+
+        h3 {
+            font-size: 1.5em;
+            margin-top: 25px;
+        }
+
+        p {
+            margin-bottom: 1.5em;
+            text-align: justify; /* Gives a classic book feel */
+        }
+
+        /* ------------------- HEADER & UTILITIES ------------------- */
+        header {
+            padding: 30px 20px;
+            background-color: var(--color-surface);
+            border-bottom: 1px solid var(--color-border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .logo {
+            font-family: 'Georgia', serif;
+            font-size: 1.8em;
+            font-weight: bold;
+            color: var(--color-primary);
+        }
+
+        /* Utility Bar (Meta info, etc.) */
+        .article-meta {
+            display: flex;
+            gap: 20px;
+            align-items: center;
+            font-size: 0.9em;
+            color: #777;
+        }
+
+        body.dark-mode .article-meta {
+             color: #aaa;
+        }
+
+
+        /* ------------------- READING EXPERIENCE ELEMENTS ------------------- */
+
+        /* Progress Bar container (fixed or sticky feel) */
+        #progress-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            height: 4px;
+            background-color: var(--color-border);
+            z-index: 100; /* Ensure it sits above content */
+        }
+
+        #progress {
+            height: 100%;
+            width: 0%;
+            background-color: var(--color-primary);
+            transition: width 0.1s linear;
+        }
+
+
+        /* Table of Contents (TOC) */
+        aside.toc {
+            padding: 20px;
+            background-color: var(--color-surface);
+            border-radius: 8px;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
+        }
+
+        .toc h4 {
+            margin-top: 0;
+            font-size: 1em;
+            color: var(--color-text);
+            border-bottom: 1px solid var(--color-border);
+            padding-bottom: 5px;
+        }
+
+        .toc ul {
+            list-style: none;
+            padding: 0;
+            margin: 10px 0 0 0;
+        }
+
+        .toc li a {
+            text-decoration: none;
+            color: var(--color-text);
+            display: block;
+            padding: 5px 0;
+            transition: color 0.2s;
+        }
+
+        .toc li a:hover {
+            color: var(--color-primary);
+            font-weight: bold;
+        }
+
+        /* Reading Info Box (Reading Time, Toggle) */
+        .reading-info {
+             display: flex;
+             justify-content: space-between;
+             align-items: center;
+             margin-bottom: 20px;
+             padding: 15px;
+             background-color: var(--color-surface);
+             border-radius: 8px;
+             box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+        }
+
+        /* Dark Mode Toggle Button */
+        #theme-toggle {
+            background: var(--color-primary);
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+
+        #theme-toggle:hover {
+            opacity: 0.9;
+        }
+
+
+        /* ------------------- ARTICLE CONTENT STYLING ------------------- */
+        article {
+            padding-bottom: 50px;
+        }
+
+        figure {
+            margin: 30px 0;
+            text-align: center;
+        }
+
+        img {
+            max-width: 100%;
+            height: auto;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+
+        /* Share Buttons */
+        .share-buttons {
+            margin: 30px 0 40px 0;
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+        }
+
+        .social-btn {
+            background: var(--color-surface);
+            border: 1px solid var(--color-border);
+            padding: 10px 18px;
+            font-size: 1em;
+            cursor: pointer;
+            transition: background-color 0.2s, transform 0.2s;
+            border-radius: 5px;
+        }
+
+        .social-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 3px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        /* ------------------- ASIDE/FOOTER SECTIONS ------------------- */
+
+        aside.author-bio {
+            background-color: var(--color-surface);
+            padding: 30px;
+            border-radius: 8px;
+            margin-top: 40px;
+            border-left: 5px solid var(--color-primary);
+        }
+
+        .author-bio h2 {
+             border-left: none; /* Override H2 style */
+             padding-left: 0;
+             margin-bottom: 15px;
+        }
+
+        .author-info p {
+            font-style: italic;
+            margin-bottom: 10px;
+        }
+
+        /* Related Articles Section (Grid layout) */
+        #related-articles {
+            background-color: var(--color-surface);
+            padding: 40px 20px;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .article-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            justify-content: center;
+            margin-top: 30px;
+        }
+
+        .related-card {
+            max-width: 300px;
+            background-color: var(--color-background);
+            padding: 20px;
+            border: 1px solid var(--color-border);
+            border-radius: 8px;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
+            transition: transform 0.3s;
+        }
+
+        .related-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 6px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .related-card a {
+            text-decoration: none;
+            color: var(--color-primary);
+            font-weight: bold;
+            display: block;
+        }
+
+
+        /* ------------------- MEDIA QUERIES (RESPONSIVENESS) ------------------- */
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 15px;
+            }
+
+            header {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 15px;
+            }
+
+            h1 {
+                font-size: 2em;
+            }
+
+            .reading-info {
+                 flex-direction: column;
+                 align-items: flex-start;
+                 gap: 10px;
+            }
+
+             /* Stack TOC and Main Content */
+            aside.toc {
+                order: -1; /* Put TOC above main content flow on smaller screens */
+                margin-bottom: 25px;
+            }
+
+            .article-meta {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+        }
+
+    </style>
+</head>
+<body>
+
+    <!-- Reading Progress Indicator (Fixed element) -->
+    <div id="progress-container"></div>
+
+    <header>
+        <div class="logo">Thoughtful Reads</div>
+        <div class="article-meta">
+            <span>Published: September 1, 2023</span>
+            <span class="reading-time-display">Estimated Reading Time: 8 Minutes</span>
+            <!-- Theme Toggle Button -->
+            <button id="theme-toggle">💡 Light Mode</button>
+        </div>
+    </header>
+
+    <div class="container">
+        <!-- Table of Contents (Aside/Sidebar) -->
+        <aside class="toc">
+            <h4>Contents</h4>
+            <ul>
+                <li><a href="#what-is-digital-minimalism">What is Digital Minimalism?</a></li>
+                <li><a href="#coreprinciples">Core Principles for Reclaiming Focus</a></li>
+                <li><a href="#practicalsteps">Practical Steps to Start Today</a></li>
+                <li><a href="#conclusion">The Goal: Deeper Connection</a></li>
+            </ul>
+        </aside>
+
+        <!-- Main Article Content -->
+        <main role="article">
+            <article>
+                <h1>The Art of Digital Minimalism: Reclaiming Focus in a Hyper-Connected World</h1>
+
+                <!-- Share Buttons -->
+                <div class="share-buttons">
+                    <button class="social-btn" onclick="alert('Sharing to X!')">🐦 X</button>
+                    <button class="social-btn" onclick="alert('Sharing to Facebook!')">📘 FB</button>
+                    <button class="social-btn" onclick="alert('Sharing via Email!')">📧 Mail</button>
+                </div>
+
+                <!-- Introduction -->
+                <p>We live in an age of unprecedented connectivity. Our smartphones are pocket supercomputers, granting us access to nearly all human knowledge and every person we know. Yet, paradoxically, many of us report feeling more stressed, distracted, and isolated than ever before. This is the quiet crisis of attention.</p>
+
+                <p>Digital Minimalism, a concept popularized by Cal Newport, is not about completely abandoning technology. It is a philosophy—a rigorous process of curating your digital life to ensure that your tools serve your actual values, rather than dictating them. It’s about intentionality over convenience.</p>
+
+                <!-- Section 1 -->
+                <section id="what-is-digital-minimalism">
+                    <h2>What is Digital Minimalism?</h2>
+                    <p>At its heart, minimalism applied to technology means asking a fundamental question: Does this tool or platform genuinely enhance my life and help me achieve something meaningful, or am I simply using it because it exists?</p>
+
+                    <h3>The Problem with Default Settings</h3>
+                    <p>Most modern applications are designed not for human well-being, but for maximizing engagement (and thus, advertising revenue). They use sophisticated behavioral science—variable rewards, endless scrolls, and push notifications—to keep your attention locked in a feedback loop. This is often called the 'Attention Economy.'</p>
+
+                    <p>The goal of digital minimalism is to break out of this cycle. It requires us to move from being passive consumers of content to active creators and curators of our time.</p>
+                </section>
+
+
+                <!-- Image Break -->
+                <figure>
+                    <img src="https://via.placeholder.com/900x400?text=A+calm+scenery+representing+focus" alt="Illustration of focus and nature">
+                    <figcaption style="font-style: italic; margin-top: 10px;">Our focus is our most valuable resource—treat it with intention.</figcaption>
+                </figure>
+
+
+                <!-- Section 2 -->
+                <section id="coreprinciples">
+                    <h2>Core Principles for Reclaiming Focus</h2>
+                    <p>Embracing digital minimalism relies on adopting several core principles, moving beyond mere habit changes and into a fundamental shift in mindset.</p>
+
+                    <h3>1. Identify Your Core Values</h3>
+                    <p>Before you delete an app or restrict your usage, you must know what truly matters to you. Is it deep work? Family connection? Physical health? If technology is a means to achieve those goals, the value must come first.</p>
+
+                    <h3>2. The "Deep Dive" vs. "Shallow Work"</h3>
+                    <p>Many digital activities—scrolling news feeds, reading superficial headlines, reacting instantly to messages—constitute 'shallow work.' This provides an illusion of productivity without yielding deep satisfaction or meaningful results. Prioritize dedicated time for focused, high-value

@@ -1,0 +1,386 @@
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Media Dashboard</title>
+    <!-- All CSS is contained within this style tag -->
+    <style>
+        /* === Global Reset and Base Styles === */
+        :root {
+            --primary-color: #007bff;
+            --secondary-color: #6c757d;
+            --background-light: #f8f9fa;
+            --text-dark: #343a40;
+            --card-bg: #ffffff;
+            --shadow-lifted: 0 10px 20px rgba(0, 0, 0, 0.1);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--background-light);
+            color: var(--text-dark);
+            line-height: 1.6;
+            padding: 20px;
+        }
+
+        /* === Header and Controls === */
+        header {
+            margin-bottom: 30px;
+            padding: 20px 0;
+            border-bottom: 1px solid #eee;
+        }
+
+        h1 {
+            font-size: 2.2em;
+            color: var(--text-dark);
+            margin-bottom: 10px;
+        }
+
+        #searchContainer {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+        }
+
+        #searchInput {
+            flex-grow: 1;
+            padding: 12px 15px;
+            border: 1px solid #ced4da;
+            border-radius: 8px;
+            font-size: 1em;
+            transition: border-color 0.3s;
+        }
+
+        #searchInput:focus {
+            border-color: var(--primary-color);
+            outline: none;
+            box-shadow: 0 0 0 2px rgba(0, 123, 255, 0.25);
+        }
+
+        /* === Media Grid Layout === */
+        #mediaGrid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 30px;
+            padding: 20px 0;
+        }
+
+        .media-card {
+            background: var(--card-bg);
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.05);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .media-card:hover {
+            transform: translateY(-5px);
+            box-shadow: var(--shadow-lifted);
+        }
+
+        .thumbnail-container {
+            width: 100%;
+            /* Maintain aspect ratio (16:9) */
+            padding-bottom: 56.25%; 
+            position: relative;
+            overflow: hidden;
+        }
+
+        .media-card img, .media-card video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover; /* Ensures the image covers the area */
+            display: block;
+            position: absolute;
+            top: 0;
+            left: 0;
+        }
+
+        .media-card h3 {
+            padding: 20px 20px 15px;
+            font-size: 1.4em;
+            color: var(--primary-color);
+        }
+
+        .media-card p {
+            padding: 0 20px 20px;
+            margin-bottom: 10px;
+            color: var(--secondary-color);
+            font-size: 0.95em;
+        }
+
+        /* === Lightbox Modal Styling === */
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.9);
+            display: none; /* Hidden by default */
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .modal.active {
+            display: flex;
+            opacity: 1;
+        }
+
+        .modal-content {
+            max-width: 90%;
+            max-height: 95vh;
+            background-color: var(--card-bg);
+            padding: 20px;
+            border-radius: 10px;
+            position: relative;
+            box-shadow: 0 0 30px rgba(0, 0, 0, 0.5);
+            transform: scale(0.95);
+            transition: transform 0.3s ease;
+        }
+
+        .modal.active .modal-content {
+             transform: scale(1);
+        }
+
+        .modal-media {
+            width: 100%;
+            max-height: 80vh;
+            object-fit: contain; /* Ensures the whole image/video is visible */
+            display: block;
+            margin-bottom: 20px;
+            border-radius: 5px;
+        }
+
+        .close-btn {
+            position: absolute;
+            top: 20px;
+            right: 30px;
+            font-size: 3em;
+            color: #aaa;
+            cursor: pointer;
+            transition: color 0.2s;
+        }
+
+        .close-btn:hover {
+            color: var(--text-dark);
+        }
+
+        /* === Responsive Adjustments (Mobile First) === */
+        @media (max-width: 768px) {
+            body {
+                padding: 15px;
+            }
+            h1 {
+                font-size: 1.8em;
+            }
+            #searchContainer {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            #searchInput {
+                width: 100%;
+            }
+
+            /* Grid adjusts for smaller screens */
+            #mediaGrid {
+                grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+                gap: 20px;
+            }
+
+            .modal-content {
+                 margin: 10px;
+             }
+        }
+
+        @media (min-width: 1200px) {
+            /* Adjust grid for large screens */
+            #mediaGrid {
+                grid-template-columns: repeat(3, 1fr);
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>Media Gallery Dashboard</h1>
+        <div id="searchContainer">
+            <input type="text" id="searchInput" placeholder="Search by title or description...">
+        </div>
+    </header>
+
+    <!-- Media Grid Container -->
+    <main id="mediaGrid">
+        <!-- Sample Card 1: Image -->
+        <div class="media-card" data-title="Cityscape Sunrise" data-tags="city travel nature outdoor">
+            <div class="thumbnail-container">
+                <img src="https://picsum.photos/seed/image1/600/337" alt="Cityscape Sunrise" loading="lazy">
+            </div>
+            <h3>Cityscape Sunrise</h3>
+            <p>A breathtaking view of the city skyline at dawn, perfect for travel blogs.</p>
+        </div>
+
+        <!-- Sample Card 2: Image -->
+        <div class="media-card" data-title="Forest Stream Calm" data-tags="nature forest tranquil water">
+            <div class="thumbnail-container">
+                <img src="https://picsum.photos/seed/image2/600/337" alt="Forest Stream Calm" loading="lazy">
+            </div>
+            <h3>Forest Stream Calm</h3>
+            <p>The tranquility of a forest stream on a quiet afternoon.</p>
+        </div>
+
+        <!-- Sample Card 3: Video Placeholder -->
+        <div class="media-card" data-title="Cooking Tutorial Reel" data-tags="food recipe kitchen cooking">
+            <div class="thumbnail-container" style="background: #333;">
+                <!-- Using a placeholder video element for demonstration -->
+                <video class="modal-media media-preview" src="https://www.w3schools.com/html/mov_bbb.mp4" poster="https://picsum.photos/seed/video1/600/337" style="object-fit: cover; height: 100%; width: 100%;">
+                    <source src="https://www.w3schools.com/html/mov_bbb.mp4" type="video/mp4">
+                    Your browser does not support the video tag.
+                </video>
+            </div>
+            <h3>Cooking Tutorial Reel</h3>
+            <p>Quick tips for baking sourdough bread from scratch.</p>
+        </div>
+
+        <!-- Sample Card 4: Image -->
+        <div class="media-card" data-title="Mountain Peak View" data-tags="adventure outdoor hiking mountain">
+            <div class="thumbnail-container">
+                <img src="https://picsum.photos/seed/image4/600/337" alt="Mountain Peak View" loading="lazy">
+            </div>
+            <h3>Mountain Peak View</h3>
+            <p>Reaching the summit after a challenging but rewarding hike.</p>
+        </div>
+
+        <!-- Sample Card 5: Image -->
+        <div class="media-card" data-title="Urban Street Photography" data-tags="city street portrait photo urban">
+            <div class="thumbnail-container">
+                <img src="https://picsum.photos/seed/image5/600/337" alt="Urban Street Photography" loading="lazy">
+            </div>
+            <h3>Urban Street Photography</h3>
+            <p>Capturing the candid moments of life in a bustling metropolis.</p>
+        </div>
+
+        <!-- Sample Card 6: Image -->
+        <div class="media-card" data-title="Tropical Beach Sunset" data-tags="beach travel sunset nature tropical">
+            <div class="thumbnail-container">
+                <img src="https://picsum.photos/seed/image6/600/337" alt="Tropical Beach Sunset" loading="lazy">
+            </div>
+            <h3>Tropical Beach Sunset</h3>
+            <p>The perfect end to a day at the coast.</p>
+        </div>
+
+    </main>
+
+    <!-- Lightbox Modal Structure -->
+    <div class="modal" id="mediaModal">
+        <span class="close-btn" onclick="closeModal()">&times;</span>
+        <div class="modal-content">
+            <img id="modalImage" src="" alt="Full size media preview" class="modal-media">
+            <h2 id="modalTitle"></h2>
+            <p id="modalDescription"></p>
+            <div id="modalTags" style="margin-top: 10px; color: var(--primary-color); font-size: 0.9em;"></div>
+        </div>
+    </div>
+
+    <!-- All JavaScript is contained within this script tag -->
+    <script>
+        const searchInput = document.getElementById('searchInput');
+        const mediaGrid = document.getElementById('mediaGrid');
+        const modal = document.getElementById('mediaModal');
+        const modalImage = document.getElementById('modalImage');
+        const modalTitle = document.getElementById('modalTitle');
+        const modalDescription = document.getElementById('modalDescription');
+        const modalTags = document.getElementById('modalTags');
+
+        /**
+         * Handles the filtering of media cards based on search input.
+         */
+        function filterMedia() {
+            const query = searchInput.value.toLowerCase().trim();
+            const cards = document.querySelectorAll('.media-card');
+
+            cards.forEach(card => {
+                // Get searchable data attributes
+                const title = card.getAttribute('data-title').toLowerCase();
+                const tags = card.getAttribute('data-tags').toLowerCase();
+                const descriptionText = card.querySelector('p').textContent.toLowerCase();
+
+                if (query === '' || 
+                    title.includes(query) || 
+                    tags.includes(query) || 
+                    descriptionText.includes(query)) {
+                    
+                    // Show the card if it matches
+                    card.style.display = 'flex'; // Use flex to maintain layout structure
+                } else {
+                    // Hide the card otherwise
+                    card.style.display = 'none';
+                }
+            });
+        }
+
+        /**
+         * Opens the lightbox modal with the details of the clicked media item.
+         * @param {HTMLElement} cardElement - The card element that was clicked.
+         */
+        function openModal(cardElement) {
+            const title = cardElement.getAttribute('data-title');
+            const tagsString = cardElement.getAttribute('data-tags');
+            const descriptionText = cardElement.querySelector('p').textContent;
+            let mediaSrc = '';
+
+            // Determine the source for the modal image/video
+            const thumbnailContainer = cardElement.querySelector('.thumbnail-container');
+            const imgElement = thumbnailContainer.querySelector('img');
+            const videoElement = thumbnailContainer.querySelector('video');
+            
+            if (imgElement) {
+                mediaSrc = imgElement.src;
+                modalImage.className = 'modal-media'; // Reset class for image
+            } else if (videoElement) {
+                 // For videos, we need to set the source and ensure it's visible
+                mediaSrc = videoElement.src; 
+                modalImage.classList.add('modal-media'); // Keep base class
+                modalImage.style.objectFit = 'contain';
+            } else {
+                console.error("Could not find media source.");
+                return;
+            }
+
+            // Populate modal content
+            modalTitle.textContent = title;
+            modalDescription.textContent = descriptionText;
+            
+            // Display tags
+            const tagArray = tagsString ? tagsString.split(' ') : [];
+            modalTags.innerHTML = tagArray.map(tag => 
+                `<span style="margin-right: 8px; padding: 3px 8px; background-color: #e9ecef; border-radius: 4px; font-size: 0.85em;">${tag}</span>`
+            ).join('');
+
+            // Set the media source and type
+            modalImage.src = mediaSrc;
+            
+            // Handle video vs image display in modal
+            if (videoElement) {
+                modalImage.style.display = 'block'; // Show container for video
+                modalImage.tagName = 'VIDEO'; 
+                modalImage.setAttribute('controls', ''); // Add controls
+                modalImage.src = mediaSrc;
+            } else {
+                 // Image display
+                

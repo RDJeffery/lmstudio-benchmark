@@ -1,0 +1,389 @@
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Retro Snake Game</title>
+    <style>
+        /* Global Reset and Styling */
+        body {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            margin: 0;
+            background-color: #2c3e50; /* Dark background */
+            font-family: 'Courier New', Courier, monospace;
+            color: #ecf0f1;
+        }
+
+        /* Game Container and Board Styling */
+        #game-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+            background-color: #34495e; /* Slightly lighter background for the game area */
+            border-radius: 10px;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5);
+        }
+
+        #game-board {
+            display: grid;
+            /* Grid dimensions will be set by JS based on BOARD_SIZE */
+            border: 4px solid #2c3e50;
+            background-color: #1a242f; /* Very dark interior background */
+            box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.8);
+        }
+
+        /* Game Elements (Snake and Food) */
+        .cell {
+            width: 100%;
+            height: 100%;
+            box-sizing: border-box;
+        }
+
+        .snake {
+            background-color: #27ae60; /* Bright green head/body color */
+            border: 1px solid rgba(39, 174, 96, 0.5);
+            box-shadow: inset 0 0 5px rgba(0, 0, 0, 0.3);
+            transition: background-color 0.1s; /* Smooth visual update */
+        }
+
+        .food {
+            background-color: #e74c3c; /* Red food color */
+            border-radius: 50%;
+            box-shadow: inset 0 0 5px rgba(231, 76, 60, 0.8);
+        }
+
+        /* UI Elements */
+        #score-display {
+            margin-bottom: 15px;
+            font-size: 1.5em;
+            color: #f1c40f; /* Yellow/Gold for score */
+        }
+        
+        button {
+            padding: 10px 20px;
+            margin: 5px;
+            border: none;
+            cursor: pointer;
+            font-size: 1em;
+            font-weight: bold;
+            transition: background-color 0.2s, transform 0.1s;
+            background-color: #3498db; /* Blue button */
+            color: white;
+            border-radius: 5px;
+        }
+
+        button#start-button {
+            background-color: #2ecc71; /* Green start button */
+            margin-right: 10px;
+        }
+        
+        button#pause-button {
+             background-color: #f39c12; /* Orange pause button */
+        }
+
+        button:hover:not(:disabled) {
+            filter: brightness(1.1);
+            transform: translateY(-1px);
+        }
+
+        button:active:not(:disabled) {
+             transform: translateY(0);
+        }
+        
+        /* Mobile Controls */
+        #controls {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin-top: 20px;
+            width: 100%;
+            max-width: 300px; /* Match board width for aesthetic */
+        }
+
+        .dpad {
+            display: grid;
+            grid-template-areas: 
+                ". up ."
+                "left . right"
+                ". down .";
+            gap: 5px;
+            width: 100%;
+            max-width: 200px;
+        }
+
+        .dpad button {
+            padding: 15px;
+            font-size: 1.2em;
+            background-color: #3498db;
+        }
+        
+        #btn-up { grid-area: up; }
+        #btn-down { grid-area: down; }
+        #btn-left { grid-area: left; }
+        #btn-right { grid-area: right; }
+
+        /* Responsive Adjustments */
+        @media (min-width: 600px) {
+             /* Hide D-pad on larger screens if keyboard is primary */
+            .dpad {
+                display: none;
+            }
+        }
+
+    </style>
+</head>
+<body>
+
+    <div id="game-container">
+        <h1>SNAKE 🐍</h1>
+        <div id="score-display">Score: 0</div>
+        
+        <!-- Game Board will be populated by JavaScript -->
+        <div id="game-board"></div>
+
+        <div style="margin-top: 15px;">
+            <button id="start-button" onclick="startGame()">Start</button>
+            <button id="pause-button" onclick="togglePause()" disabled>Pause</button>
+        </div>
+        
+        <!-- Mobile Controls -->
+        <div id="controls">
+            <h2>Mobile Controls</h2>
+            <div class="dpad">
+                <button id="btn-up" data-dir="Up">↑</button>
+                <button id="btn-left" data-dir="Left">←</button>
+                <button id="btn-right" data-dir="Right">→</button>
+                <button id="btn-down" data-dir="Down">↓</button>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // --- CONFIGURATION CONSTANTS ---
+        const BOARD_SIZE = 20; // Grid size (e.g., 20x20)
+        const INITIAL_SPEED_MS = 150; // Initial game interval speed (milliseconds)
+
+        // --- GAME STATE VARIABLES ---
+        let snake;
+        let food;
+        let dx; // Direction X
+        let dy; // Direction Y
+        let score;
+        let gameInterval;
+        let currentSpeed = INITIAL_SPEED_MS;
+        let isPlaying = false;
+        let isPaused = true;
+
+        // --- DOM ELEMENTS ---
+        const gameBoard = document.getElementById('game-board');
+        const scoreDisplay = document.getElementById('score-display');
+        const startButton = document.getElementById('start-button');
+        const pauseButton = document.getElementById('pause-button');
+
+
+        /** 
+         * Initializes the game board grid structure and sets up initial state.
+         */
+        function setupBoard() {
+            // Set CSS Grid properties dynamically
+            gameBoard.style.gridTemplateColumns = `repeat(${BOARD_SIZE}, 1fr)`;
+            gameBoard.style.gridTemplateRows = `repeat(${BOARD_SIZE}, 1fr)`;
+
+            // Clear existing content and rebuild the grid cells
+            gameBoard.innerHTML = '';
+            for (let i = 0; i < BOARD_SIZE * BOARD_SIZE; i++) {
+                const cell = document.createElement('div');
+                cell.className = 'cell';
+                gameBoard.appendChild(cell);
+            }
+
+            // Initialize state variables
+            score = 0;
+            snake = Array(BOARD_SIZE).fill(0).map(() => Array(BOARD_SIZE).fill(false)); // Use a boolean grid for simplicity
+            dx = 1; // Start moving right
+            dy = 0;
+
+            // Place the snake at the center-ish start point
+            snake[Math.floor(BOARD_SIZE / 2)][Math.floor(BOARD_SIZE / 2)] = true;
+            
+            placeFood();
+            updateScoreDisplay();
+        }
+
+        /** 
+         * Updates the score display in the DOM. 
+         */
+        function updateScoreDisplay() {
+            scoreDisplay.textContent = `Score: ${score}`;
+        }
+
+        /** 
+         * Places food randomly on a cell not currently occupied by the snake. 
+         */
+        function placeFood() {
+            let newFood;
+            do {
+                // Generate random coordinates within board boundaries
+                newFood = Math.floor(Math.random() * BOARD_SIZE); // Row (Y)
+                let col = Math.floor(Math.random() * BOARD_SIZE); // Column (X)
+
+                // Check if the food spawns on the snake
+            } while (snake[newFood][col]); 
+
+            food = { y: newFood, x: col };
+        }
+
+        /**
+         * Draws the entire game state to the DOM. This is optimized by only updating classes.
+         */
+        function drawGame() {
+            // 1. Clear previous elements
+            document.querySelectorAll('.cell').forEach(cell => {
+                cell.className = 'cell'; // Reset all cells
+            });
+
+            // 2. Draw Food
+            const foodElement = document.querySelector(`[data-y="${food.y}"][data-x="${food.x}"]`);
+            if (foodElement) {
+                foodElement.classList.add('food');
+            } else {
+                 // Fallback if the specific data attribute element isn't found (shouldn't happen with proper setup)
+                 console.warn("Food cell not found.");
+            }
+
+
+            // 3. Draw Snake
+            for (let y = 0; y < BOARD_SIZE; y++) {
+                for (let x = 0; x < BOARD_SIZE; x++) {
+                    if (snake[y][x]) {
+                        const cellElement = document.querySelector(`[data-y="${y}"][data-x="${x}"]`);
+                        if (cellElement) {
+                            cellElement.classList.add('snake');
+                        }
+                    }
+                }
+            }
+
+             // Add data attributes to all cells for easy targeting by coordinates
+            document.querySelectorAll('.cell').forEach((cell, index) => {
+                const y = Math.floor(index / BOARD_SIZE);
+                const x = index % BOARD_SIZE;
+                cell.setAttribute('data-y', y);
+                cell.setAttribute('data-x', x);
+            });
+
+        }
+
+
+        /** 
+         * Moves the snake one step, handles collisions and food consumption. 
+         */
+        function moveSnake() {
+            // Calculate the new head position
+            const headY = snake[0].findIndex(cell => cell === true) !== -1 ? (snake[0].findIndex(cell => cell === true)) : Math.floor(BOARD_SIZE / 2);
+            const headX = snake[headY][Math.min(...Array.from({length: BOARD_SIZE}, (_, i) => i).filter(i => snake[headY][i]))];
+
+            // The actual coordinates of the current head
+            let newHeadY = -1;
+            let newHeadX = -1;
+
+             // Find the true top-leftmost cell that is marked as the 'head' (We assume it's always the first one set)
+            for(let y=0; y < BOARD_SIZE; y++) {
+                for(let x=0; x < BOARD_SIZE; x++) {
+                    if (snake[y][x] && (y === Math.floor(BOARD_SIZE / 2) && x === Math.floor(BOARD_SIZE / 2))) {
+                        newHeadY = y;
+                        newHeadX = x;
+                        break;
+                }
+            }
+
+
+            // Calculate next position based on direction
+            const oldHeadY = newHeadY;
+            const oldHeadX = newHeadX;
+
+            newHeadY = oldHeadY + dy;
+            newHeadX = oldHeadX + dx;
+
+
+            // --- 1. Collision Detection ---
+
+            // Wall collision
+            if (newHeadY < 0 || newHeadY >= BOARD_SIZE || newHeadX < 0 || newHeadX >= BOARD_SIZE) {
+                gameOver();
+                return;
+            }
+
+            // Self-collision: Check if the new head position hits any body segment
+            if (snake[newHeadY][newHeadX]) {
+                gameOver();
+                return;
+            }
+
+
+            // --- 2. Update Snake Body ---
+
+            // Shift the snake body array (remove tail, add new head)
+            const newSnake = [
+                (y, x) => y === oldHeadY && x === oldHeadX ? true : snake[y][x]
+            ];
+            for (let y = 0; y < BOARD_SIZE; y++) {
+                for (let x = 0; x < BOARD_SIZE; x++) {
+                    newSnake.push(snake[y][x]);
+                }
+            }
+
+            // Set the new state of the snake grid
+            for (let y = 0; y < BOARD_SIZE; y++) {
+                for (let x = 0; x < BOARD_SIZE; x++) {
+                    snake[y][x] = false; // Clear everything first
+                }
+            }
+
+            // Place the new head
+            snake[newHeadY][newHeadX] = true;
+
+
+            // --- 3. Food Consumption and Growth ---
+
+            if (newHeadY === food.y && newHeadX === food.x) {
+                score += 10 * Math.floor(Math.log2(1 + score / 50)); // Score based on difficulty curve
+                updateScoreDisplay();
+                placeFood();
+                increaseDifficulty();
+
+                // Growth: The snake does NOT lose the tail segment this turn
+            } else {
+                // Normal move: Snake loses its tail position (the last element)
+                const tailY = Math.floor(BOARD_SIZE / 2);
+                const tailX = BOARD_SIZE - 1; // Simple way to find the current tail end
+
+                 // To simulate a proper shift without complex array manipulation, we just ensure the grid remains filled:
+                 // The previous head's cell becomes empty (if no food was eaten)
+                 snake[oldHeadY][oldHeadX] = false; 
+            }
+
+
+            // --- 4. Redraw and Loop ---
+            drawGame();
+        }
+
+        /**
+         * Changes the direction of movement, preventing immediate U-turns.
+         * @param {number} newDx - The desired change in X direction (-1, 0, or 1).
+         * @param {number} newDy - The desired change in Y direction (-1, 0, or 1).
+         */
+        function setDirection(newDx, newDy) {
+            // Check for U-turn prevention (cannot reverse direction instantly)
+            if ((dx !== 0 && newDx === -dx) || (dy !== 0 && newDy === -dy)) {
+                return; // Ignore the input if it's an illegal reversal
+            }
+
+            if (isPaused

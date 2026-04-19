@@ -5,10 +5,12 @@ A comprehensive local LLM benchmarking system that integrates with LM Studio's O
 ## Features
 
 - **5 Comprehensive Benchmark Tests**: Media Dashboard, Browser Game, Blog Page, Fashion Landing, Web OS
+- **Dynamic Model Loading**: Automatically loads and unloads models for memory efficiency
 - **Advanced Scoring System**: 0-10 scale rubric with automated feature detection
 - **Parallel Execution**: Run tests concurrently for faster benchmarking
 - **HTML Report Viewer**: Beautiful, interactive web interface for results
 - **Model Comparison**: Side-by-side performance analysis
+- **Model Management**: Manual load/unload control and status monitoring
 - **Comprehensive Logging**: Detailed metrics and debugging information
 - **Configurable**: Flexible JSON configuration system
 
@@ -82,23 +84,51 @@ lm-benchmark report
 lm-benchmark compare
 ```
 
-### Web Interface
+### Model Management
 
-For the best experience, use the interactive web interface:
+The tool includes automatic model loading and unloading, plus manual control:
 
 ```bash
-# Start the web server
-cd ui-server
-npm start
+# List currently loaded models
+lm-benchmark loaded
 
-# Open your browser and go to:
-# http://localhost:3000/dashboard3/
+# Check model status
+lm-benchmark status "model-name"
+
+# Manual model loading/unloading
+lm-benchmark load "model-name"
+lm-benchmark unload "model-name"
 ```
 
-The web interface provides:
-- **Interactive Controls**: Select models and tests with ease
-- **Real-time Progress**: Watch benchmarks run live
-- **Beautiful Results**: Interactive charts and previews
+### Advanced Options
+
+```bash
+# Keep model loaded after benchmark
+lm-benchmark run --keep-loaded
+
+# Disable auto-loading
+lm-benchmark run --no-auto-load
+
+# Disable auto-unloading
+lm-benchmark run --no-unload-after
+```
+
+### HTML Report Viewer
+
+For the best experience, use the interactive HTML report:
+
+```bash
+# Generate a detailed HTML report
+npm run benchmark -- report
+
+# Open the report in your browser
+open results/report.html
+```
+
+The HTML report provides:
+- **Interactive Controls**: Filter and sort results
+- **Beautiful Charts**: Visual score comparisons
+- **Live Previews**: Click to view generated websites
 - **Model Comparison**: Side-by-side analysis
 
 ## 📋 Available Commands

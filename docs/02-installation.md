@@ -119,14 +119,25 @@ npm run benchmark -- models
 
 If you see your model listed, great! If not, check the troubleshooting section below.
 
-### Test Web UI (Optional)
+### Test Model Management (Optional)
 ```bash
-# Start the web server
-cd ui-server
-npm start
+# Test model loading and unloading
+npm run benchmark -- load "your-model-name"
+npm run benchmark -- status "your-model-name"
+npm run benchmark -- unload "your-model-name"
+
+# List currently loaded models
+npm run benchmark -- loaded
 ```
 
-Then open http://localhost:3000/dashboard3/ in your browser.
+### Test HTML Report (Optional)
+```bash
+# Generate a test HTML report
+npm run benchmark -- report
+
+# Open the report in your browser
+open results/report.html
+```
 
 ## Directory Structure
 
@@ -141,15 +152,6 @@ lmstudio-benchmark/
 |   |-- prompts/           # Benchmark test prompts
 |   |-- scoring/           # Scoring system
 |   |-- utils/             # Utility functions
-|
-|-- ui-server/             # Web interface server
-|   |-- server.js          # Express server
-|   |-- package.json       # Dependencies
-|
-|-- ui-dashboard/          # Web UI files
-|   |-- index.html         # Main dashboard
-|   |-- app.js             # Frontend JavaScript
-|   |-- style.css          # Styles
 |
 |-- config/                # Configuration files
 |   |-- default.json       # Default settings

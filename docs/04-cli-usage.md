@@ -20,12 +20,16 @@ lm-benchmark [command] [options]
 
 ### Available Commands
 
-The tool provides four main commands:
+The tool provides eight main commands:
 
 1. **`models`** - List available models from LM Studio
 2. **`run`** - Execute benchmark tests
 3. **`report`** - Generate HTML reports
 4. **`compare`** - Compare results between models
+5. **`load`** - Manually load a model
+6. **`unload`** - Manually unload a model
+7. **`loaded`** - List currently loaded models
+8. **`status`** - Check if a model is loaded
 
 ## Command: `models`
 
@@ -107,10 +111,10 @@ You can specify individual tests using these IDs:
 
 #### Basic Examples
 ```bash
-# Run all tests with default settings
+# Run all tests with default settings (auto-loads model)
 npm run benchmark -- run
 
-# Run with specific model
+# Run with specific model (auto-loads if needed)
 npm run benchmark -- run --model "llama-3-8b-instruct"
 
 # Run specific tests
@@ -121,6 +125,23 @@ npm run benchmark -- run --temperature 0.3
 
 # Change output directory
 npm run benchmark -- run --output "./my-results"
+```
+
+#### Model Management Examples
+```bash
+# Keep model loaded after benchmark (don't auto-unload)
+npm run benchmark -- run --keep-loaded
+
+# Disable automatic model loading
+npm run benchmark -- run --no-auto-load
+
+# Disable automatic unloading
+npm run benchmark -- run --no-unload-after
+
+# Run with manual model control
+npm run benchmark -- load "model-name"
+npm run benchmark -- run --model "model-name" --keep-loaded
+npm run benchmark -- unload "model-name"
 ```
 
 #### Advanced Examples
@@ -494,6 +515,73 @@ npm run benchmark -- compare --dir "./results"
 ```
 
 ---
+
+## Model Management Commands
+
+The benchmark tool includes powerful model management capabilities that work with LM Studio's API.
+
+### Command: `load`
+
+Manually load a model into memory.
+
+```bash
+npm run benchmark -- load "model-name"
+```
+
+**Example:**
+```bash
+npm run benchmark -- load "google/gemma-4-e4b"
+# Output: Loading model: google/gemma-4-e4b
+# Output: Model loaded successfully (2.3s)
+```
+
+### Command: `unload`
+
+Manually unload a model from memory.
+
+```bash
+npm run benchmark -- unload "model-name"
+```
+
+**Example:**
+```bash
+npm run benchmark -- unload "google/gemma-4-e4b"
+# Output: Unloading model: google/gemma-4-e4b
+# Output: Model unloaded successfully
+```
+
+### Command: `loaded`
+
+List all currently loaded models.
+
+```bash
+npm run benchmark -- loaded
+```
+
+**Example:**
+```bash
+npm run benchmark -- loaded
+# Output: Currently loaded models:
+# Output: - google/gemma-4-e4b (llm)
+# Output: - mistralai/mistral-7b-instruct-v0.3 (llm)
+```
+
+### Command: `status`
+
+Check if a specific model is loaded.
+
+```bash
+npm run benchmark -- status "model-name"
+```
+
+**Example:**
+```bash
+npm run benchmark -- status "google/gemma-4-e4b"
+# Output: google/gemma-4-e4b: LOADED
+
+npm run benchmark -- status "nonexistent-model"
+# Output: nonexistent-model: NOT LOADED
+```
 
 ## Integration with Other Tools
 

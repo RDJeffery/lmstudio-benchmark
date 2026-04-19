@@ -43,39 +43,30 @@ Now let's run a quick benchmark to see everything working:
 # List available models (optional but recommended)
 npm run benchmark -- models
 
-# Run a quick benchmark with one test
+# Run a quick benchmark with one test (auto-loads model if needed)
 npm run benchmark -- run --tests "media_dashboard"
 ```
 
 You should see output like this:
 ```
-Running: your-model-name
+Checking if model your-model-name is loaded...
+Loading model your-model-name...
+Model loaded successfully (2.3s)
 Starting test: media_dashboard
 Test completed: media_dashboard (45.2s)
 Complete: 1 passed, 0 failed
+Unloading model your-model-name...
+Model unloaded successfully
 Summary: ./results/summary.json
 ```
+
+**Note**: The benchmark tool automatically loads the model if it's not already loaded, and unloads it afterward to save memory!
 
 ## Step 4: View Your Results
 
 Great! You've just run your first benchmark. Let's see the results:
 
-### Method 1: Web Interface (Recommended)
-
-```bash
-# Start the web UI
-cd ui-server
-npm start
-```
-
-Now open your browser and go to: **http://localhost:3000/dashboard3/**
-
-You'll see:
-- Your benchmark results with scores
-- Interactive preview of generated content
-- Beautiful charts and comparisons
-
-### Method 2: Command Line
+### Method 1: HTML Report (Recommended)
 
 ```bash
 # Generate a detailed HTML report
@@ -85,15 +76,51 @@ npm run benchmark -- report
 open results/report.html
 ```
 
-## Step 5: Try the Web Interface
+You'll see:
+- Your benchmark results with accurate scores
+- Interactive preview of generated content
+- Beautiful charts and comparisons
 
-The web interface makes benchmarking much easier:
+### Method 2: Command Line
 
-1. **Select Your Model**: Choose from available models in LM Studio
-2. **Pick Tests**: Select which benchmarks to run
-3. **Configure Settings**: Adjust temperature, enable parallel execution
-4. **Run Benchmark**: Click "Run Benchmark" and watch live progress
-5. **View Results**: See scores, previews, and detailed analysis
+```bash
+# View results summary in terminal
+cat results/summary.json
+
+# Generate a detailed HTML report
+npm run benchmark -- report
+```
+
+## Model Management
+
+The benchmark tool includes powerful model management features:
+
+```bash
+# List currently loaded models
+npm run benchmark -- loaded
+
+# Check if a specific model is loaded
+npm run benchmark -- status "model-name"
+
+# Manually load a model
+npm run benchmark -- load "model-name"
+
+# Manually unload a model
+npm run benchmark -- unload "model-name"
+```
+
+### Advanced Model Options
+
+```bash
+# Keep model loaded after benchmark (don't auto-unload)
+npm run benchmark -- run --keep-loaded
+
+# Disable automatic model loading
+npm run benchmark -- run --no-auto-load
+
+# Disable automatic unloading
+npm run benchmark -- run --no-unload-after
+```
 
 ## What Just Happened?
 
@@ -133,7 +160,6 @@ npm run benchmark -- compare
 
 ### Explore Advanced Features
 - [CLI Usage Guide](04-cli-usage.md) - Learn all command options
-- [Web UI Guide](05-web-ui.md) - Master the interface
 - [Configuration Guide](06-configuration.md) - Customize settings
 
 ## Need Help?
@@ -142,14 +168,13 @@ If anything didn't work as expected:
 
 1. **Check LM Studio**: Make sure it's running with a model loaded
 2. **Verify Node.js**: Run `node --version` (should be 16+)
-3. **Check the port**: Make sure port 3000 isn't in use
-4. **Visit Troubleshooting**: [Troubleshooting Guide](11-troubleshooting.md)
+3. **Visit Troubleshooting**: [Troubleshooting Guide](11-troubleshooting.md)
 
 ## Congratulations! 
 
 You're now ready to benchmark your local LLMs like a pro! The tool will help you understand your model's strengths and weaknesses across different web development tasks.
 
-**Pro Tip**: Start with the web interface for the best experience - it's much more intuitive than the command line!
+**Pro Tip**: Use the HTML report for the best experience - it's much more intuitive than raw JSON!
 
 ---
 

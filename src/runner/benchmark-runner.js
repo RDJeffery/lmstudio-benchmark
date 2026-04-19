@@ -26,6 +26,27 @@ export class BenchmarkRunner {
     const modelName = this.config?.model?.name || 'local-model';
     const startTime = Date.now();
 
+    // Auto-load model if enabled and not already loaded
+    let wasLoadedByBenchmark = false;
+    if (this.config?.benchmark?.autoLoadModels !== false) {
+      await this.logger.info(`Checking if model ${modelName} is loaded...`);
+      const isLoaded = await this.client.isModelLoaded(modelName);
+      
+      if (!isLoaded) {
+        await this.logger.info(`Loading model ${modelName}...`);
+        try {
+          const loadResult = await this.client.loadModel(modelName);
+          await this.logger.info(`Model loaded successfully (${loadResult.load_time_seconds}s)`);
+          wasLoadedByBenchmark = true;
+        } catch (error) {
+          await this.logger.error(`Failed to load model: ${error.message}`);
+          throw new Error(`Auto-load failed for model ${modelName}: ${error.message}`);
+        }
+      } else {
+        await this.logger.info(`Model ${modelName} is already loaded`);
+      }
+    }
+
     await this.logger.logBenchmarkStart(modelName, testIds);
 
     if (this.config?.benchmark?.runParallel) {
@@ -112,6 +133,20 @@ export class BenchmarkRunner {
 
     const totalDuration = Date.now() - startTime;
     await this.logger.logBenchmarkEnd(modelName, results, totalDuration);
+    
+    // Auto-unload model if enabled, was loaded by benchmark, and not keeping loaded
+    if (wasLoadedByBenchmark && 
+        this.config?.benchmark?.unloadAfterBenchmark !== false && 
+        !this.config?.benchmark?.keepModelsLoaded) {
+      await this.logger.info(`Unloading model ${modelName}...`);
+      try {
+        await this.client.unloadModel(modelName);
+        await this.logger.info(`Model unloaded successfully`);
+      } catch (error) {
+        await this.logger.error(`Failed to unload model: ${error.message}`);
+        // Don't throw error for unloading failure, just log it
+      }
+    }
     
     return results;
   }
