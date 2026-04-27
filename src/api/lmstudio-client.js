@@ -21,6 +21,14 @@ export class LMStudioClient {
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), this.timeout);
 
+    // Progressive timeout warnings
+    const warningTimes = [60000, 120000, 180000]; // 1min, 2min, 3min
+    const warningIntervals = warningTimes.map(warningTime => {
+      return setTimeout(() => {
+        console.log(`\x1b[33m[TIMEOUT WARNING] Request taking longer than ${warningTime/1000}s... (timeout: ${this.timeout/1000}s)\x1b[0m`);
+      }, warningTime);
+    });
+
     const start = Date.now();
     try {
       const res = await fetch(this.baseUrl + '/chat/completions', {
@@ -29,6 +37,9 @@ export class LMStudioClient {
         body: JSON.stringify(body),
         signal: controller.signal
       });
+
+      // Clear all warning timeouts
+      warningIntervals.forEach(clearTimeout);
 
       if (!res.ok) {
         const text = await res.text();
@@ -45,8 +56,12 @@ export class LMStudioClient {
         model: data.model || model
       };
     } catch (e) {
+      // Clear all warning timeouts
+      warningIntervals.forEach(clearTimeout);
+      
       if (e.name === 'AbortError') {
-        throw new Error(`Request timed out after ${this.timeout}ms`);
+        const actualDuration = Date.now() - start;
+        throw new Error(`Request timed out after ${actualDuration}ms (timeout: ${this.timeout}ms). Consider increasing timeout with --timeout flag.`);
       }
       throw e;
     } finally {

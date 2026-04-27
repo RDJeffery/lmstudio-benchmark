@@ -65,18 +65,24 @@ export class BenchmarkRunner {
           let lastError;
           for (let attempt = 0; attempt <= retries; attempt++) {
             try {
+              console.log(`\x1b[36m[ATTEMPT ${attempt + 1}/${retries + 1}] Running test: ${id}\x1b[0m`);
               const res = await this.runTest(id, promptObj.prompt, promptObj);
               if (!res.error) {
+                console.log(`\x1b[32m[SUCCESS] Test ${id} completed successfully\x1b[0m`);
                 return res;
               }
               lastError = res.error;
             } catch (e) {
               lastError = e.message;
+              console.log(`\x1b[33m[FAILED] Attempt ${attempt + 1} failed for ${id}: ${e.message}\x1b[0m`);
             }
             if (attempt < retries) {
-              await new Promise(r => setTimeout(r, 1000 * (attempt + 1)));
+              const waitTime = 1000 * (attempt + 1);
+              console.log(`\x1b[33m[RETRY] Waiting ${waitTime/1000}s before retry...\x1b[0m`);
+              await new Promise(r => setTimeout(r, waitTime));
             }
           }
+          console.log(`\x1b[31m[FAILED] Test ${id} failed after ${retries + 1} attempts\x1b[0m`);
           return { id, error: lastError || 'Max retries exceeded' };
         });
 
@@ -97,20 +103,26 @@ export class BenchmarkRunner {
         let lastError;
         for (let attempt = 0; attempt <= retries; attempt++) {
           try {
+            console.log(`\x1b[36m[ATTEMPT ${attempt + 1}/${retries + 1}] Running test: ${id}\x1b[0m`);
             const res = await this.runTest(id, promptObj.prompt, promptObj);
             if (!res.error) {
+              console.log(`\x1b[32m[SUCCESS] Test ${id} completed successfully\x1b[0m`);
               results[id] = res;
               break;
             }
             lastError = res.error;
           } catch (e) {
             lastError = e.message;
+            console.log(`\x1b[33m[FAILED] Attempt ${attempt + 1} failed for ${id}: ${e.message}\x1b[0m`);
           }
           if (attempt < retries) {
-            await new Promise(r => setTimeout(r, 1000 * (attempt + 1)));
+            const waitTime = 1000 * (attempt + 1);
+            console.log(`\x1b[33m[RETRY] Waiting ${waitTime/1000}s before retry...\x1b[0m`);
+            await new Promise(r => setTimeout(r, waitTime));
           }
         }
         if (!results[id]) {
+          console.log(`\x1b[31m[FAILED] Test ${id} failed after ${retries + 1} attempts\x1b[0m`);
           results[id] = { id, error: lastError || 'Max retries exceeded' };
         }
       }
@@ -158,12 +170,21 @@ export class BenchmarkRunner {
     await this.logger.logTestStart(id, modelName);
     
     try {
+      // Show progress for long-running tests
+      const progressInterval = setInterval(() => {
+        const elapsed = Date.now() - start;
+        const elapsedSeconds = Math.floor(elapsed / 1000);
+        console.log(`\x1b[36m[PROGRESS] Test ${id} running... (${elapsedSeconds}s elapsed)\x1b[0m`);
+      }, 30000); // Every 30 seconds
+      
       const response = await this.client.chat(promptText, {
         messages: [{ role: 'user', content: promptText }],
         temperature: this.config?.model?.temperature,
         maxTokens: this.config?.model?.maxTokens,
         model: modelName,
       });
+      
+      clearInterval(progressInterval);
       const duration = Date.now() - start;
       
       await this.logger.logApiCall('/chat/completions', {
@@ -196,7 +217,15 @@ export class BenchmarkRunner {
       await this.logger.logTestEnd(id, modelName, result, duration);
       return result;
     } catch (e) {
-      await this.logger.logError(e, { testId: id, model: modelName });
+      clearInterval(progressInterval);
+      const duration = Date.now() - start;
+      await this.logger.logError(e, { 
+        testId: id, 
+        model: modelName,
+        duration: `${duration}ms`,
+        promptLength: promptText.length,
+        maxTokens: this.config?.model?.maxTokens
+      });
       return { id, prompt: promptText, model: modelName, error: e.message };
     }
   }

@@ -17,6 +17,19 @@ export class Logger {
     this.currentLevel = this.levels[this.level] || this.levels.info;
   }
 
+  getSystemResources() {
+    if (typeof process !== 'undefined' && process.memoryUsage) {
+      const usage = process.memoryUsage();
+      return {
+        rss: Math.round(usage.rss / 1024 / 1024) + 'MB',
+        heapTotal: Math.round(usage.heapTotal / 1024 / 1024) + 'MB',
+        heapUsed: Math.round(usage.heapUsed / 1024 / 1024) + 'MB',
+        external: Math.round(usage.external / 1024 / 1024) + 'MB'
+      };
+    }
+    return null;
+  }
+
   async log(level, message, data = null) {
     if (this.levels[level] > this.currentLevel) {
       return;
@@ -43,7 +56,20 @@ export class Logger {
     const consoleMessage = `${colorMap[level]}[${timestamp}] ${level.toUpperCase()}: ${message}${reset}`;
     console.log(consoleMessage);
 
-    if (data && this.currentLevel >= this.levels.debug) {
+    // Enhanced error display for errors
+    if (level === 'error' && data && data.context) {
+      console.log(`${colorMap.error}├─ Error Type: ${data.context.errorType || 'Unknown'}${reset}`);
+      console.log(`${colorMap.error}├─ Suggestion: ${data.context.suggestion || 'No suggestion available'}${reset}`);
+      if (data.context.testId) {
+        console.log(`${colorMap.error}├─ Test ID: ${data.context.testId}${reset}`);
+      }
+      if (data.context.model) {
+        console.log(`${colorMap.error}├─ Model: ${data.context.model}${reset}`);
+      }
+      console.log(`${colorMap.error}└─ Message: ${data.message}${reset}`);
+    }
+
+    if (data && this.currentLevel >= this.levels.debug && level !== 'error') {
       console.log(JSON.stringify(data, null, 2));
     }
 
@@ -95,10 +121,12 @@ export class Logger {
 
   // Benchmark-specific logging methods
   async logBenchmarkStart(modelName, testIds) {
+    const resources = this.getSystemResources();
     await this.info('Starting benchmark suite', {
       model: modelName,
       tests: testIds,
-      timestamp: new Date().toISOString()
+      timestamp: new Date().toISOString(),
+      systemResources: resources
     });
   }
 
@@ -116,19 +144,24 @@ export class Logger {
   }
 
   async logTestStart(testId, modelName) {
+    const resources = this.getSystemResources();
     await this.debug('Starting test', {
       test: testId,
-      model: modelName
+      model: modelName,
+      systemResources: resources
     });
   }
 
   async logTestEnd(testId, modelName, result, duration) {
+    const resources = this.getSystemResources();
     await this.debug('Test completed', {
       test: testId,
       model: modelName,
       duration: `${duration}ms`,
       score: result.score?.totalNormalized,
-      hasError: !!result.error
+      hasError: !!result.error,
+      responseLength: result.response ? result.response.length : 0,
+      systemResources: resources
     });
   }
 
@@ -157,11 +190,58 @@ export class Logger {
   }
 
   async logError(error, context = {}) {
+    const errorType = this.categorizeError(error);
+    const enhancedContext = {
+      ...context,
+      errorType,
+      timestamp: new Date().toISOString(),
+      suggestion: this.getErrorSuggestion(errorType, error, context)
+    };
+    
     await this.error('Benchmark error', {
       message: error.message,
       stack: error.stack,
-      context
+      context: enhancedContext
     });
+  }
+
+  categorizeError(error) {
+    const message = error.message.toLowerCase();
+    
+    if (message.includes('timeout') || message.includes('timed out')) {
+      return 'TIMEOUT';
+    }
+    if (message.includes('fetch') || message.includes('network') || message.includes('econnrefused')) {
+      return 'NETWORK';
+    }
+    if (message.includes('memory') || message.includes('heap') || message.includes('out of memory')) {
+      return 'MEMORY';
+    }
+    if (message.includes('api error') || message.includes('status')) {
+      return 'API_ERROR';
+    }
+    if (message.includes('model') && message.includes('not found')) {
+      return 'MODEL_NOT_FOUND';
+    }
+    if (message.includes('model') && (message.includes('load') || message.includes('unload'))) {
+      return 'MODEL_MANAGEMENT';
+    }
+    
+    return 'UNKNOWN';
+  }
+
+  getErrorSuggestion(errorType, error, context) {
+    const suggestions = {
+      'TIMEOUT': 'Increase timeout with --timeout flag or reduce model size',
+      'NETWORK': 'Check LM Studio is running and API is accessible',
+      'MEMORY': 'Reduce maxTokens or use a smaller model',
+      'API_ERROR': 'Verify model compatibility and API configuration',
+      'MODEL_NOT_FOUND': 'Check model name and availability in LM Studio',
+      'MODEL_MANAGEMENT': 'Ensure model is properly loaded and not corrupted',
+      'UNKNOWN': 'Check logs for more details and try with simpler configuration'
+    };
+    
+    return suggestions[errorType] || suggestions['UNKNOWN'];
   }
 
   calculateAverageScore(results) {

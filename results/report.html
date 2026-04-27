@@ -322,7 +322,7 @@
                 <label for="modelFilter">Filter by Model:</label>
                 <select id="modelFilter">
                     <option value="">All Models</option>
-                    <option value="google/gemma-4-e4b">google/gemma-4-e4b</option><option value="mistralai/mistral-7b-instruct-v0.3">mistralai/mistral-7b-instruct-v0.3</option>
+                    <option value="google/gemma-4-e4b">google/gemma-4-e4b</option><option value="mistralai/mistral-7b-instruct-v0.3">mistralai/mistral-7b-instruct-v0.3</option><option value="qwen/qwen3.6-35b-a3b">qwen/qwen3.6-35b-a3b</option>
                 </select>
             </div>
             
@@ -432,6 +432,26 @@
             </div>
         </div>
     
+        <div class="model-card">
+            <div class="model-header">
+                <div class="model-name">qwen/qwen3.6-35b-a3b</div>
+                <div class="model-score">2.8</div>
+            </div>
+            <div class="test-results">
+                
+                    <div class="test-item" onclick="openPreview('qwen/qwen3.6-35b-a3b', 'media_dashboard', 'Media Dashboard')">
+                        <div class="test-name">Media Dashboard</div>
+                        <div class="test-score">
+                            <span>2.8/10</span>
+                            <div class="score-bar">
+                                <div class="score-fill" style="width: 28%"></div>
+                            </div>
+                        </div>
+                    </div>
+                
+            </div>
+        </div>
+    
         </div>
         
         <div id="comparisonView" class="comparison-view" style="display: none;">
@@ -489,6 +509,46 @@
                     
                         <tr>
                             <td><strong>mistralai/mistral-7b-instruct-v0.3</strong></td>
+                            
+                                <td>
+                                    <span class="score-badge score-low">
+                                        2.8
+                                    </span>
+                                </td>
+                            
+                                <td>
+                                    <span class="score-badge score-low">
+                                        0.0
+                                    </span>
+                                </td>
+                            
+                                <td>
+                                    <span class="score-badge score-low">
+                                        0.0
+                                    </span>
+                                </td>
+                            
+                                <td>
+                                    <span class="score-badge score-low">
+                                        0.0
+                                    </span>
+                                </td>
+                            
+                                <td>
+                                    <span class="score-badge score-low">
+                                        0.0
+                                    </span>
+                                </td>
+                            
+                            <td>
+                                <span class="score-badge score-low">
+                                    0.6
+                                </span>
+                            </td>
+                        </tr>
+                    
+                        <tr>
+                            <td><strong>qwen/qwen3.6-35b-a3b</strong></td>
                             
                                 <td>
                                     <span class="score-badge score-low">
@@ -632,6 +692,40 @@
           "totalNormalized": 2.8
         },
         "duration": 43034
+      }
+    ]
+  },
+  {
+    "name": "qwen/qwen3.6-35b-a3b",
+    "tests": [
+      {
+        "id": "media_dashboard",
+        "name": "Media Dashboard",
+        "score": {
+          "UIQuality": 0,
+          "Functionality": 1,
+          "CodeStructure": 8,
+          "Responsiveness": 0,
+          "Creativity": 5,
+          "total": 14,
+          "details": {
+            "hasDoctype": true,
+            "hasViewport": true,
+            "hasStyles": true,
+            "hasScripts": true,
+            "hasSemanticHTML": true,
+            "hasInteractivity": true,
+            "hasResponsiveDesign": false,
+            "hasModernCSS": false,
+            "codeLength": 3644,
+            "featureCompleteness": 4,
+            "actualFunctionality": 1,
+            "visualPolish": 0,
+            "codeQuality": 8
+          },
+          "totalNormalized": 2.8
+        },
+        "duration": 293629
       }
     ]
   }
